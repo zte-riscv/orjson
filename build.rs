@@ -21,7 +21,11 @@ fn main() {
             if is_abi3 {
                 println!("cargo:rustc-cfg=Py_LIMITED_ABI");
             }
-            #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+            #[cfg(any(
+                target_arch = "x86_64",
+                target_arch = "aarch64",
+                target_arch = "riscv64"
+            ))]
             if is_64_bit_python && !is_abi3 {
                 println!("cargo:rustc-cfg=feature=\"inline_int\"");
                 #[cfg(target_endian = "little")]
@@ -56,7 +60,6 @@ fn main() {
     println!("cargo:rustc-check-cfg=cfg(Py_LIMITED_ABI)");
     println!("cargo:rustc-check-cfg=cfg(PyPy)");
     println!("cargo:rustc-check-cfg=cfg(trusted_len)");
-
     #[cfg(all(target_arch = "x86_64", not(target_os = "macos")))]
     if is_64_bit_python {
         println!("cargo:rustc-cfg=feature=\"avx512\"");
