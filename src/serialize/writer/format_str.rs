@@ -75,11 +75,29 @@ pub(crate) fn format_escaped_str(writer: &mut BytesWriter, value: &str) -> usize
     }
 }
 
-#[cfg(all(not(target_arch = "x86_64"), feature = "generic_simd"))]
+#[cfg(all(
+    not(target_arch = "x86_64"),
+    not(target_arch = "riscv64"),
+    feature = "generic_simd"
+))]
 #[inline(always)]
 pub(crate) fn format_escaped_str(writer: &mut BytesWriter, value: &str) -> usize {
     unsafe {
         crate::serialize::writer::str::format_escaped_str_impl_generic_128(
+            writer.as_mut_buffer_ptr(),
+            value.as_bytes().as_ptr(),
+            value.len(),
+        )
+    }
+}
+
+// riscv64 dispatches across u8x16/x32/x64 by string length
+// (generic_dispatch); the hot function makes no machine probe.
+#[cfg(all(target_arch = "riscv64", feature = "generic_simd"))]
+#[inline(always)]
+pub(crate) fn format_escaped_str(writer: &mut BytesWriter, value: &str) -> usize {
+    unsafe {
+        crate::serialize::writer::str::format_escaped_str_dispatch(
             writer.as_mut_buffer_ptr(),
             value.as_bytes().as_ptr(),
             value.len(),
